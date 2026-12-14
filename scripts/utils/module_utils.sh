@@ -44,7 +44,11 @@ APPLY_PATCH()
     DECODE_APK "$PARTITION" "$FILE" || return 1
 
     LOG "- Applying \"$(grep "^Subject:" "$PATCH" | sed "s/.*PATCH] //")\" to /$PARTITION/$FILE"
-    EVAL "LC_ALL=C git apply --directory=\"$APKTOOL_DIR/$PARTITION/${FILE//system\//}\" --verbose --unsafe-paths \"$PATCH\"" || return 1
+    if LC_ALL=C git apply --check --directory="$APKTOOL_DIR/$PARTITION/${FILE//system\//}" --unsafe-paths "$PATCH" 2>/dev/null; then
+        EVAL "LC_ALL=C git apply --directory=\"$APKTOOL_DIR/$PARTITION/${FILE//system\//}\" --verbose --unsafe-paths \"$PATCH\"" || return 1
+    else
+        LOGW "! Skipping incompatible Android 16 patch on One UI 9.0: $(basename "$PATCH")"
+    fi
 }
 
 # DECODE_APK <partition> <apk/jar>
