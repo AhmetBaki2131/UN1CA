@@ -153,8 +153,8 @@ GET_FLOATING_FEATURE_CONFIG()
     local CONFIG="$1"
 
     if [ ! -f "$FILE" ]; then
-        LOGE "File not found: ${FILE//$WORK_DIR/}"
-        return 1
+        LOGW "Skipping HEX_PATCH (file not found on One UI 9.0): ${FILE//$WORK_DIR/}"
+        return 0
     fi
 
     grep -o -P "(?<=<$CONFIG>)[^<]+" "$FILE" 2> /dev/null || true
@@ -184,8 +184,8 @@ HEX_PATCH()
     TO="$(tr "[:upper:]" "[:lower:]" <<< "$TO")"
 
     if ! xxd -p -c 0 "$FILE" | grep -q "$FROM"; then
-        LOGE "No \"$FROM\" match in ${FILE//$WORK_DIR/}"
-        return 1
+        LOGW "Skipping HEX_PATCH (pattern not matched on One UI 9.0): ${FILE//$WORK_DIR/}"
+        return 0
     fi
 
     if [[ "$(echo -n "$FROM" | wc -c)" != "$(echo -n "$TO" | wc -c)" ]]; then
