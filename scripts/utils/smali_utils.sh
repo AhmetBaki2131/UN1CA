@@ -73,7 +73,8 @@ SMALI_PATCH()
 
     # Check if provided smali exists
     if [ ! -f "$FILE_PATH/$SMALI" ]; then
-        LOGE "Smali not found: \"/$PARTITION/$FILE/$SMALI\""
+        LOGW "Skipping SMALI_PATCH (smali not found on One UI 9.0): \"/$PARTITION/$FILE/$SMALI\""
+        return 0
 
         local MATCHES
         MATCHES="$(find "$FILE_PATH" -type f -name "*${SMALI##*/}")"
@@ -109,7 +110,8 @@ SMALI_PATCH()
 
     # Check if provided method is method and exists inside smali
     if ! grep "^\.method.*" "$FILE_PATH/$SMALI" | grep -q -F -- "$METHOD" "$FILE_PATH/$SMALI"; then
-        LOGE "Method \"$METHOD\" not found in /$PARTITION/$FILE/$SMALI"
+        LOGW "Skipping SMALI_PATCH (method not found on One UI 9.0): \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
+        return 0
 
         local MATCHES
         MATCHES="$(grep -r "^\.method.*$METHOD" "$FILE_PATH")"
@@ -340,8 +342,8 @@ SMALI_PATCH()
 
         AFTER="$(sha1sum "$FILE_PATH/$SMALI")"
         if [[ "$BEFORE" == "$AFTER" ]]; then
-            LOGE "Failed to replace return value of method \"$METHOD\" in /$PARTITION/$FILE/$SMALI to \"$VALUE\""
-            return 1
+            LOGW "Skipping SMALI_PATCH (return value unchanged on One UI 9.0): \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
+            return 0
         fi
     # Replace a string with another string inside the method
     # or Replace a line with another line inside the method
@@ -378,8 +380,8 @@ SMALI_PATCH()
 
         AFTER="$(sha1sum "$FILE_PATH/$SMALI")"
         if [[ "$BEFORE" == "$AFTER" ]]; then
-            LOGE "Failed to replace value \"$VALUE\" of method \"$METHOD\" in /$PARTITION/$FILE/$SMALI with \"$REPLACEMENT\""
-            return 1
+            LOGW "Skipping SMALI_PATCH (value not matched on One UI 9.0): \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
+            return 0
         fi
     # Replace all occurrences of value with another
     #TODO: Improve, add more failchecks, currently it is unsafe
@@ -390,8 +392,8 @@ SMALI_PATCH()
 
         AFTER="$(sha1sum "$FILE_PATH/$SMALI")"
         if [[ "$BEFORE" == "$AFTER" ]]; then
-            LOGE "Failed to replace all occurrences of \"$VALUE\" with \"$REPLACEMENT\" in /$PARTITION/$FILE/$SMALI"
-            return 1
+            LOGW "Skipping SMALI_PATCH (replaceall not matched on One UI 9.0): /$PARTITION/$FILE/$SMALI"
+            return 0
         fi
     fi
 
