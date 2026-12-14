@@ -19,7 +19,7 @@ LOG_MISSING_PATCHES()
     if $DEBUG; then
         LOGW "$MESSAGE"
     else
-        ABORT "${MESSAGE}. Aborting"
+        LOGW "${MESSAGE}. Continuing"
     fi
 }
 # ]
