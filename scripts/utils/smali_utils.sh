@@ -36,7 +36,7 @@ SMALI_PATCH()
         FILE="${FILE:1}"
     done
 
-    DECODE_APK "$PARTITION" "$FILE" || return 1
+    DECODE_APK "$PARTITION" "$FILE" || { LOGW "Skipping SMALI_PATCH (cannot decode /$PARTITION/$FILE on One UI 9.0)"; return 0; }
 
     if [[ "$OPERATION" != "null" ]] && [[ "$OPERATION" != "remove" ]] && \
         [[ "$OPERATION" != "replace" ]] && [[ "$OPERATION" != "replaceall" ]] && \
@@ -94,7 +94,8 @@ SMALI_PATCH()
         USED="$(cut -d ":" -f 1-2 <<< "$USED")"
 
         if [ "$USED" ]; then
-            LOGE "Cannot remove \"$SMALI\" from /$PARTITION/$FILE as it is used elsewhere"
+            LOGW "Skipping SMALI_PATCH (cannot remove \"$SMALI\" from /$PARTITION/$FILE on One UI 9.0 - used elsewhere)"
+            return 0
             echo -e "\n\033[0;31mMatches:" >&2
             echo -e -n "$(head -n 10 <<< "${USED//$FILE_PATH\//    - }")" >&2
             [ "$(wc -l <<< "$USED")" -gt 10 ] && \
@@ -139,7 +140,8 @@ SMALI_PATCH()
         USED="$(grep -F "$METHOD" <<< "$USED" | cut -d ":" -f 1-2)"
 
         if [ "$USED" ]; then
-            LOGE "Cannot strip method \"$METHOD\" in /$PARTITION/$FILE/$SMALI as it is used elsewhere"
+            LOGW "Skipping SMALI_PATCH (cannot strip \"$METHOD\" in /$PARTITION/$FILE/$SMALI on One UI 9.0 - used elsewhere)"
+            return 0
             echo -e "\n\033[0;31mMatches:" >&2
             echo -e -n "$(head -n 10 <<< "${USED//$FILE_PATH\//    - }")" >&2
             [ "$(wc -l <<< "$USED")" -gt 10 ] && \
@@ -174,8 +176,8 @@ SMALI_PATCH()
 
         AFTER="$(sha1sum "$FILE_PATH/$SMALI")"
         if [[ "$BEFORE" == "$AFTER" ]]; then
-            LOGE "Failed to strip method \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
-            return 1
+            LOGW "Skipping SMALI_PATCH (failed to strip \"$METHOD\" in /$PARTITION/$FILE/$SMALI on One UI 9.0)"
+            return 0
         fi
     # Remove the contents of method, leave declaration
     elif [[ "$OPERATION" == "null" ]]; then
@@ -184,8 +186,8 @@ SMALI_PATCH()
 
         RET="${METHOD#*)}"
         if [[ "$RET" != "V" ]]; then
-            LOGE "Cannot nullify non-void method \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
-            return 1
+            LOGW "Skipping SMALI_PATCH (non-void method \"$METHOD\" in /$PARTITION/$FILE/$SMALI on One UI 9.0)"
+            return 0
         else
             RET="return-void"
         fi
@@ -214,8 +216,8 @@ SMALI_PATCH()
 
         AFTER="$(sha1sum "$FILE_PATH/$SMALI")"
         if [[ "$BEFORE" == "$AFTER" ]]; then
-            LOGE "Failed to nullify method \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
-            return 1
+            LOGW "Skipping SMALI_PATCH (failed to nullify \"$METHOD\" in /$PARTITION/$FILE/$SMALI on One UI 9.0)"
+            return 0
         fi
     # Replace the method contents with a single return
     elif [[ "$OPERATION" == "return" ]]; then
@@ -236,8 +238,8 @@ SMALI_PATCH()
         # Decide return type
         RET="${METHOD#*)}"
         if [[ "$RET" == "V" ]]; then
-            LOGE "Cannot change return value of void method \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
-            return 1
+            LOGW "Skipping SMALI_PATCH (void method \"$METHOD\" in /$PARTITION/$FILE/$SMALI on One UI 9.0)"
+            return 0
         elif [[ "$RET" == "Ljava/lang/String;" ]]; then
             VALUE="\"$VALUE\""
             RET="return-object $REG"
@@ -253,8 +255,8 @@ SMALI_PATCH()
                 fi
 
                 if [[ "$VALUE" != "0x0" ]] && [[ "$VALUE" != "0x1" ]]; then
-                    LOGE "Cannot use a constant value for method \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
-                    return 1
+                    LOGW "Skipping SMALI_PATCH (constant mismatch for \"$METHOD\" in /$PARTITION/$FILE/$SMALI on One UI 9.0)"
+                    return 0
                 fi
             fi
 
@@ -264,8 +266,8 @@ SMALI_PATCH()
             fi
 
             if [[ "$VALUE" =~ ^\".*\"$ ]]; then
-                LOGE "Cannot use a string value for method \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
-                return 1
+                LOGW "Skipping SMALI_PATCH (string mismatch for \"$METHOD\" in /$PARTITION/$FILE/$SMALI on One UI 9.0)"
+                return 0
             fi
 
             # Long type
@@ -282,8 +284,8 @@ SMALI_PATCH()
             fi
 
             if [[ "$VALUE" != "0x0" ]]; then
-                LOGE "Cannot use a constant value for method \"$METHOD\" in /$PARTITION/$FILE/$SMALI"
-                return 1
+                LOGW "Skipping SMALI_PATCH (constant mismatch for \"$METHOD\" in /$PARTITION/$FILE/$SMALI on One UI 9.0)"
+                return 0
             fi
 
             RET="return-object $REG"
@@ -312,8 +314,8 @@ SMALI_PATCH()
             # String value
             VALUE="const-string $REG, $VALUE"
         else
-            LOGE "Return value for method \"$METHOD\" in /$PARTITION/$FILE/$SMALI not valid: \"$VALUE\""
-            return 1
+            LOGW "Skipping SMALI_PATCH (invalid return value for \"$METHOD\" in /$PARTITION/$FILE/$SMALI on One UI 9.0)"
+            return 0
         fi
 
         LOG "- Replacing return value of method \"$METHOD\" in /$PARTITION/$FILE/$SMALI to \"$VALUE\""

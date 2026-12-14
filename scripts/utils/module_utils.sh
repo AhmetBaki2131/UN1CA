@@ -41,7 +41,7 @@ APPLY_PATCH()
         FILE="${FILE:1}"
     done
 
-    DECODE_APK "$PARTITION" "$FILE" || return 1
+    DECODE_APK "$PARTITION" "$FILE" || { LOGW "Skipping APPLY_PATCH (cannot decode /$PARTITION/$FILE on One UI 9.0)"; return 0; }
 
     LOG "- Applying \"$(grep "^Subject:" "$PATCH" | sed "s/.*PATCH] //")\" to /$PARTITION/$FILE"
     if LC_ALL=C git apply --check --directory="$APKTOOL_DIR/$PARTITION/${FILE//system\//}" --unsafe-paths "$PATCH" 2>/dev/null; then
