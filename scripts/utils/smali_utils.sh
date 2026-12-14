@@ -46,7 +46,7 @@ SMALI_PATCH()
     fi
 
     if [[ "$OPERATION" == "replaceall" ]]; then
-        _CHECK_NON_EMPTY_PARAM "VALUE" "$5" || return 1
+        if [ -z "$5" ]; then LOGW "Skipping SMALI_PATCH (empty VALUE on One UI 9.0): /$PARTITION/$FILE/$SMALI"; return 0; fi
         local VALUE="$5"
         local REPLACEMENT="$6"
     elif [[ "$OPERATION" != "remove" ]]; then
