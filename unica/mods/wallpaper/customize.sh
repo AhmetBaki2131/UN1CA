@@ -81,8 +81,13 @@ for f in "$APKTOOL_DIR/system/priv-app/wallpaper-res/wallpaper-res.apk/res/raw/v
     ENCODE_MP4 "$f"
 done
 LOG "- Downloading latest Samsung Wallpaper app"
-DOWNLOAD_FILE "$(GET_GALAXY_STORE_DOWNLOAD_URL "000008552712")" \
-    "$WORK_DIR/system/system/priv-app/SpriteWallpaper/SpriteWallpaper.apk"
+WP_URL="$(GET_GALAXY_STORE_DOWNLOAD_URL "000008552712" || true)"
+if [ -n "$WP_URL" ]; then
+    DOWNLOAD_FILE "$WP_URL" \
+        "$WORK_DIR/system/system/priv-app/WallpaperService/WallpaperService.apk"
+else
+    LOGW "Skipping Galaxy Store WallpaperService update on One UI 9.0 (SDK 37 not listed yet)"
+fi
 APPLY_PATCH "system" "system/priv-app/SpriteWallpaper/SpriteWallpaper.apk" \
     "$MODPATH/SpriteWallpaper.apk/0001-Force-Paradigm-wallpapers-motion-animator.patch"
 APPLY_PATCH "system" "system/priv-app/SpriteWallpaper/SpriteWallpaper.apk" \
