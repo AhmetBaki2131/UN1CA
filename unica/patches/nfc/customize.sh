@@ -1,5 +1,5 @@
 # [
-_LOG() { if $DEBUG; then LOGW "$1"; else ABORT "$1"; fi }
+_LOG() { LOGW "$1"; }
 # ]
 
 # SEC_PRODUCT_FEATURE_COMMON_CONFIG_DEVICE_MANUFACTURING_TYPE
