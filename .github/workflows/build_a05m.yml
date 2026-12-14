@@ -87,7 +87,24 @@ jobs:
       - name: Build dependencies
         run: ./scripts/build_dependencies.sh
 
+      - name: Restore cached firmwares (GitHub Release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view fw-cache-a05m-ui9 >/dev/null 2>&1; then
+            echo "Found cached firmwares in release fw-cache-a05m-ui9! Restoring..."
+            mkdir -p /tmp/fw_cache "$OUT_DIR"
+            gh release download fw-cache-a05m-ui9 -p "fw_cache.tar.zst.part*" -D /tmp/fw_cache
+            cat /tmp/fw_cache/fw_cache.tar.zst.part* | sudo tar -I "zstd -d -T0" -xf - -C "$OUT_DIR"
+            rm -rf /tmp/fw_cache
+            echo "FW_CACHED=true" >> "$GITHUB_ENV"
+          else
+            echo "No cached firmwares yet — will download from Samsung and cache for future runs."
+            echo "FW_CACHED=false" >> "$GITHUB_ENV"
+          fi
+
       - name: Download stock firmwares
+        if: env.FW_CACHED != 'true'
         uses: nick-fields/retry@v3
         with:
           timeout_minutes: 60
@@ -96,7 +113,19 @@ jobs:
           command: ./scripts/download_fw.sh
 
       - name: Extract stock firmwares
+        if: env.FW_CACHED != 'true'
         run: ./scripts/extract_fw.sh
+
+      - name: Save extracted firmwares to GitHub Release cache
+        if: env.FW_CACHED != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf "$ODIN_DIR"
+          mkdir -p /tmp/fw_cache
+          sudo tar --numeric-owner -I "zstd -3 -T0" -cf - -C "$OUT_DIR" fw | split -b 1900M -d - /tmp/fw_cache/fw_cache.tar.zst.part
+          gh release create fw-cache-a05m-ui9 /tmp/fw_cache/fw_cache.tar.zst.part*             --prerelease             --title "Firmware Cache (SM-S911B One UI 9.0 + SM-A055F)"             --notes "Cached extracted stock firmwares so GitHub Actions builds skip 35-min Samsung downloads." || true
+          rm -rf /tmp/fw_cache
 
       - name: Build UN1CA ROM (a05m)
         run: ./scripts/make_rom.sh
