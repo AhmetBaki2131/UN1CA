@@ -143,6 +143,8 @@ DECODE_APK "system" "system/framework/knoxsdk.jar"
 
 HDM_VERSION="$(grep "const.* - .*\\w\"" "$APKTOOL_DIR/system/framework/knoxsdk.jar/smali/com/samsung/android/knox/hdm/HdmManager.smali" | tr -d "\"" | awk '{print $3}' -)"
 HDM_POLICY_TYPE="$(grep "const.* - .*\\w\"" "$APKTOOL_DIR/system/framework/knoxsdk.jar/smali/com/samsung/android/knox/hdm/HdmManager.smali" | tr -d "\"" | awk '{print $5}' -)"
+[[ "$HDM_VERSION" =~ ^[0-9]+\.[0-9] ]] || HDM_VERSION=""
+[[ "$HDM_POLICY_TYPE" =~ ^[A-Za-z0-9_]+$ ]] || HDM_POLICY_TYPE=""
 
 SMALI_PATCH "system" "system/app/Traceur/Traceur.apk" \
     "smali/com/samsung/android/knox/hdm/HdmManager.smali" "replaceall" \
