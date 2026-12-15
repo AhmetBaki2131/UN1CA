@@ -5,9 +5,11 @@ on:
   push:
     branches:
       - 'a05m-oneui9'
+      - 'a05m-oneui9-a05-hardware-fixes'
   pull_request:
     branches:
       - 'a05m-oneui9'
+      - 'a05m-oneui9-a05-hardware-fixes'
 
 permissions:
   contents: write
