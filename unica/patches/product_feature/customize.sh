@@ -7,6 +7,8 @@ GET_FINGERPRINT_SENSOR_TYPE()
         echo "optical"
     elif [[ "$1" == *"side"* ]]; then
         echo "side"
+    elif [[ "$1" == "none" ]]; then
+        echo "none"
     else
         ABORT "Unknown fingerprint sensor type: \"$1\". Aborting"
     fi
