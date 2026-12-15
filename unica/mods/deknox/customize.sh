@@ -76,10 +76,24 @@ DELETE_FROM_WORK_DIR "system" "system/priv-app/KnoxSandbox"
 DELETE_FROM_WORK_DIR "system" "system/priv-app/KnoxZtFramework"
 
 if [[ "$TARGET_OS_SINGLE_SYSTEM_IMAGE" == "qssi" ]]; then
-    ADD_TO_WORK_DIR "$DONOR" "system" "system/bin/apexd" 0 2000 755 "u:object_r:apexd_exec:s0"
-    ADD_TO_WORK_DIR "$DONOR" "system" "system/bin/gsid" 0 2000 755 "u:object_r:gsid_exec:s0"
-    ADD_TO_WORK_DIR "$DONOR" "system" "system/lib/service.incremental.so" 0 0 644 "u:object_r:system_lib_file:s0"
-    ADD_TO_WORK_DIR "$DONOR" "system" "system/lib64/service.incremental.so" 0 0 644 "u:object_r:system_lib_file:s0"
+    # Prefer the QSSI/One UI source binaries when available. Falling back to an
+    # older device donor can mix APEX/GSID implementations from different builds.
+    if [ ! -f "$WORK_DIR/system/system/bin/apexd" ]; then
+        ADD_TO_WORK_DIR "$DONOR" "system" "system/bin/apexd" 0 2000 755 "u:object_r:apexd_exec:s0"
+    else
+        LOG "- Keeping source QSSI apexd instead of replacing it with $DONOR"
+    fi
+    if [ ! -f "$WORK_DIR/system/system/bin/gsid" ]; then
+        ADD_TO_WORK_DIR "$DONOR" "system" "system/bin/gsid" 0 2000 755 "u:object_r:gsid_exec:s0"
+    else
+        LOG "- Keeping source QSSI gsid instead of replacing it with $DONOR"
+    fi
+    if [ ! -f "$WORK_DIR/system/system/lib/service.incremental.so" ]; then
+        ADD_TO_WORK_DIR "$DONOR" "system" "system/lib/service.incremental.so" 0 0 644 "u:object_r:system_lib_file:s0"
+    fi
+    if [ ! -f "$WORK_DIR/system/system/lib64/service.incremental.so" ]; then
+        ADD_TO_WORK_DIR "$DONOR" "system" "system/lib64/service.incremental.so" 0 0 644 "u:object_r:system_lib_file:s0"
+    fi
 fi
 
 if [[ "$TARGET_OS_SINGLE_SYSTEM_IMAGE" == "qssi" ]]; then
