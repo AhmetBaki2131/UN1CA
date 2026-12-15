@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - 'a05m-oneui9'
+  pull_request:
+    branches:
+      - 'a05m-oneui9'
 
 permissions:
   contents: write
@@ -127,6 +130,23 @@ jobs:
           gh release create fw-cache-a05m-ui9 /tmp/fw_cache/fw_cache.tar.zst.part*             --prerelease             --title "Firmware Cache (SM-S911B One UI 9.0 + SM-A055F)"             --notes "Cached extracted stock firmwares so GitHub Actions builds skip 35-min Samsung downloads." || true
           rm -rf /tmp/fw_cache
 
+      - name: Validate target board API level
+        run: |
+          TARGET_FIRMWARE_PATH="${TARGET_FIRMWARE%%/*}_$(printf '%s' "$TARGET_FIRMWARE" | cut -d '/' -f 2)"
+          VENDOR_BUILD_PROP="$FW_DIR/$TARGET_FIRMWARE_PATH/vendor/build.prop"
+          if [ ! -f "$VENDOR_BUILD_PROP" ]; then
+            VENDOR_BUILD_PROP="$FW_DIR/$TARGET_FIRMWARE_PATH/vendor/etc/build.prop"
+          fi
+          [ -f "$VENDOR_BUILD_PROP" ] || { echo "Cannot find target vendor build.prop"; exit 1; }
+          ACTUAL_BOARD_API_LEVEL="$(sed -n 's/^ro\.board\.api_level=//p' "$VENDOR_BUILD_PROP" | tail -n 1)"
+          [ -n "$ACTUAL_BOARD_API_LEVEL" ] || { echo "ro.board.api_level is missing from target vendor build.prop"; exit 1; }
+          echo "Target firmware ro.board.api_level: $ACTUAL_BOARD_API_LEVEL"
+          echo "Configured TARGET_BOARD_API_LEVEL: $TARGET_BOARD_API_LEVEL"
+          [ "$ACTUAL_BOARD_API_LEVEL" = "$TARGET_BOARD_API_LEVEL" ] || {
+            echo "TARGET_BOARD_API_LEVEL does not match the target firmware!"
+            exit 1
+          }
+
       - name: Build UN1CA ROM (a05m)
         run: |
           ./scripts/make_rom.sh
@@ -135,6 +155,7 @@ jobs:
           ./scripts/build_flashable_zip.sh "$TARGET_ZIP"
 
       - name: Package & Publish to GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/a05m-oneui9'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
