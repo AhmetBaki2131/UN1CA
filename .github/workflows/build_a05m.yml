@@ -128,14 +128,18 @@ jobs:
           rm -rf /tmp/fw_cache
 
       - name: Build UN1CA ROM (a05m)
-        run: ./scripts/make_rom.sh
+        run: |
+          ./scripts/make_rom.sh
+          rm -rf "$OUT_DIR/fw" "$OUT_DIR/target"
+          TARGET_ZIP=$(ls -1 "$OUT_DIR"/*-target_files.zip | head -n 1)
+          ./scripts/build_flashable_zip.sh "$TARGET_ZIP"
 
       - name: Package & Publish to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p release_out
-          ZIP_PATH=$(ls -1 "$OUT_DIR"/UN1CA*.zip | head -n 1)
+          ZIP_PATH=$(ls -1 "$OUT_DIR"/*.zip | grep -v -- "-target_files.zip" | head -n 1)
           [ -f "$ZIP_PATH" ] || { echo "No UN1CA zip found in $OUT_DIR"; ls -la "$OUT_DIR"; exit 1; }
           BASE=$(basename "$ZIP_PATH")
           sha256sum "$ZIP_PATH" > "release_out/${BASE}.sha256"
