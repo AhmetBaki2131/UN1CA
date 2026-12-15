@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 'a05m-oneui9'
+      - 'a05m-oneui8'
   pull_request:
     branches:
-      - 'a05m-oneui9'
+      - 'a05m-oneui8'
 
 permissions:
   contents: write
@@ -94,10 +94,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view fw-cache-a05m-ui9 >/dev/null 2>&1; then
-            echo "Found cached firmwares in release fw-cache-a05m-ui9! Restoring..."
+          if gh release view fw-cache-a05m-ui8 >/dev/null 2>&1; then
+            echo "Found cached firmwares in release fw-cache-a05m-ui8! Restoring..."
             mkdir -p /tmp/fw_cache "$OUT_DIR"
-            gh release download fw-cache-a05m-ui9 -p "fw_cache.tar.zst.part*" -D /tmp/fw_cache
+            gh release download fw-cache-a05m-ui8 -p "fw_cache.tar.zst.part*" -D /tmp/fw_cache
             cat /tmp/fw_cache/fw_cache.tar.zst.part* | sudo tar -I "zstd -d -T0" -xf - -C "$OUT_DIR"
             rm -rf /tmp/fw_cache
             echo "FW_CACHED=true" >> "$GITHUB_ENV"
@@ -127,7 +127,7 @@ jobs:
           rm -rf "$ODIN_DIR"
           mkdir -p /tmp/fw_cache
           sudo tar --numeric-owner -I "zstd -3 -T0" -cf - -C "$OUT_DIR" fw | split -b 1900M -d - /tmp/fw_cache/fw_cache.tar.zst.part
-          gh release create fw-cache-a05m-ui9 /tmp/fw_cache/fw_cache.tar.zst.part*             --prerelease             --title "Firmware Cache (SM-S911B One UI 9.0 + SM-A055F)"             --notes "Cached extracted stock firmwares so GitHub Actions builds skip 35-min Samsung downloads." || true
+          gh release create fw-cache-a05m-ui8 /tmp/fw_cache/fw_cache.tar.zst.part*             --prerelease             --title "Firmware Cache (SM-S901E One UI 8.0 + SM-A055F)"             --notes "Cached extracted stock firmwares so GitHub Actions builds skip 35-min Samsung downloads." || true
           rm -rf /tmp/fw_cache
 
       - name: Validate target board API level
@@ -155,7 +155,7 @@ jobs:
           ./scripts/build_flashable_zip.sh "$TARGET_ZIP"
 
       - name: Package & Publish to GitHub Release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/a05m-oneui9'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/a05m-oneui8'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
