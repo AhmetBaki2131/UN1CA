@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - 'a05m-sixteen'
+      - 'a05m-sixteen-a05-fixes'
+  pull_request:
+    branches:
+      - 'a05m-sixteen'
 
 permissions:
   contents: write
@@ -93,9 +97,10 @@ jobs:
         run: ./scripts/extract_fw.sh
 
       - name: Build UN1CA ROM (a05m)
-        run: ./scripts/make_rom.sh
+        run: ./scripts/make_rom.sh --build-rom-zip
 
       - name: Package & Publish to GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/a05m-sixteen'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
